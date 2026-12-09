@@ -1,6 +1,6 @@
 # Windows/SSDP discovery
 
-Experimental HFS plugin, not published to the plugin catalog yet. Requires **HFS 3.5.0-alpha1 or newer** for `api.registerPublicRoute()`.
+Experimental HFS plugin. Requires **HFS 3.5.0-alpha1 or newer** for `api.registerPublicRoute()`.
 
 Makes HFS appear as a device in Windows File Explorer → Network. Its “View device web page” action opens HFS in the browser. It does not mount a network drive or implement DLNA/media browsing. Requires Windows network discovery and an IPv4 LAN HTTP listener; it does not open an extra HTTP port.
 
@@ -13,11 +13,13 @@ In Plugins, click the **Options button on this plugin's row**:
 
 Running the plugin enables its protocol. Disable the plugin to withdraw its announcements and close its sockets. Listener, title, option and adapter changes are handled without an HFS restart; adapter selection is refreshed every 30 seconds. Startup and errors appear in the plugin log/status.
 
-Keep HFS Options → Net **Bonjour/mDNS discovery** and **Windows/SSDP discovery** disabled while comparing these plugins with the core implementation. Both plugin variants can run together, or independently. Announcements publish the name, address and port, without granting access to files. Discovery only helps clients on a reachable multicast LAN; it does not help Internet visitors or configure router forwarding.
+If your HFS build includes built-in SSDP discovery, disable that option while using this plugin to avoid duplicate announcements. Announcements publish the name, address and port, without granting access to files. Discovery only helps clients on a reachable multicast LAN; it does not help Internet visitors or configure router forwarding.
 
 ## Installation and development
 
-The local development installation is linked at `~/.hfs/plugins/ssdp`. Nothing has been published. Once published, normal installation should use HFS Admin → Plugins → Get more, then this plugin's Options button.
+In HFS Admin, open **Plugins → Get more**, search for **ssdp**, and install it. Return to the installed plugins list and click the **Options button on the ssdp row** to configure discovery.
+
+For local development:
 
 ```sh
 # HFS_PATH points to a matching HFS checkout with npm run build-server already run
