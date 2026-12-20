@@ -1,9 +1,14 @@
 exports.description = "Show HFS in Windows Network using SSDP";
-exports.version = 1;
+exports.version = 1.1;
 exports.versionRequired = "3.5.0-alpha1";
+exports.changelog = [
+    { "version": 1.1, "message": "Successful requests for description.xml are now excluded from logs by default. You can turn this off in the plugin options." }
+];
 exports.config = {
     name: { label: "Discovery name", helperText: "Empty uses the HFS title." },
     interfaces: { label: "Network interfaces", helperText: "Comma-separated interface names or IP addresses. Empty selects LAN adapters automatically, excluding VPN and virtual adapters." },
+    excludeFromLogs: { type: 'boolean', label: "Exclude discovery requests from logs", defaultValue: true,
+        helperText: "Skip successful requests for description.xml in the access log and debug console." },
 };
 exports.init = async (api) => {
     const servers = new Set();
@@ -98,6 +103,8 @@ exports.init = async (api) => {
         ctx.type = 'text/xml; charset=utf-8';
         ctx.set('Cache-Control', 'no-cache');
         ctx.body = ssdpDeviceDescription(service.name, udn, service.url);
+        if (api.getConfig('excludeFromLogs'))
+            ctx.state.dontLog = true;
     });
     await api.onServer(server => {
         if (servers.has(server))

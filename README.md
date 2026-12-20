@@ -10,6 +10,7 @@ In Plugins, click the **Options button on this plugin's row**:
 
 - **Discovery name**: empty uses the HFS `title` (Unicode supported), then the machine hostname. mDNS replaces dots and shortens long names to fit DNS labels; SSDP preserves the display name.
 - **Network interfaces**: comma-separated interface names or individual local IP addresses. Empty selects LAN adapters automatically and excludes VPN/virtual adapters. Explicit selection can include those adapters. A listener bound to one IP only advertises that IP.
+- **Exclude discovery requests from logs** (on by default): omit successful GET and HEAD requests for `description.xml` from the HFS access log and debug console. Errors are still logged according to HFS settings.
 
 Running the plugin enables its protocol. Disable the plugin to withdraw its announcements and close its sockets. Listener, title, option and adapter changes are handled without an HFS restart; adapter selection is refreshed every 30 seconds. Startup and errors appear in the plugin log/status.
 

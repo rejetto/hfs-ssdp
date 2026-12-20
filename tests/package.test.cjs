@@ -15,5 +15,5 @@ test('HFS entry exports static metadata without loading runtime dependencies', (
     assert.equal(typeof plugin.init, 'function')
     assert.equal('apiRequired' in plugin, false)
     assert.equal(plugin.versionRequired, '3.5.0-alpha1')
-    assert.deepEqual(Object.keys(plugin.config), ['name', 'interfaces'])
+    assert.deepEqual(Object.keys(plugin.config), ['name', 'interfaces', 'excludeFromLogs'])
 })

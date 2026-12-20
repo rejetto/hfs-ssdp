@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { spawn, spawnSync } = require('node:child_process')
 const { once } = require('node:events')
-const { mkdtemp, mkdir, writeFile, cp, rm } = require('node:fs/promises')
+const { mkdtemp, mkdir, readFile, writeFile, cp, rm } = require('node:fs/promises')
 const { tmpdir, networkInterfaces } = require('node:os')
 const { resolve, join, basename } = require('node:path')
 const { setTimeout: delay } = require('node:timers/promises')
@@ -19,7 +19,7 @@ test('real HFS advertises, refreshes config, withdraws and restarts with core di
     await cp(resolve(__dirname, '../dist'), join(cwd, 'plugins/probe'), { recursive: true, filter: source => basename(source) !== 'storage' })
     await writeFile(join(cwd, 'config.yaml'), JSON.stringify({ port: 0, https_port: -1, force_https: false,
         discovery_mdns: false, discovery_ssdp: false, enable_plugins: [], title: 'Probe Ω & files',
-        open_browser_at_start: false, log: '', error_log: '', plugins_config: { probe: { interfaces: ip } } }))
+        open_browser_at_start: false, log: 'access.log', error_log: 'errors.log', plugins_config: { probe: { interfaces: ip } } }))
     const hfs = process.env.HFS_PATH || resolve(__dirname, '../../../hfs')
     const child = spawn(process.execPath, [join(hfs, 'dist/src/index.js'), '--cwd', cwd, '--no-central'])
     const exited = once(child, 'exit')
@@ -83,14 +83,19 @@ test('real HFS advertises, refreshes config, withdraws and restarts with core di
     const route = 'http://' + ip + ':' + port + '/%7E/plugins/probe/description.xml'
     let uuid
     if (!mdns) {
-        const res = await fetch(route)
+        // real LAN clients may fetch the advertised URL while the test runs
+        const probe = route + '?log-test'
+        const res = await fetch(probe)
         assert.equal(res.status, 200)
         const xml = await res.text()
         assert.match(xml, /Probe Ω &amp; files/)
         assert.match(xml, new RegExp('<presentationURL>http://' + ip + ':' + port + '/</presentationURL>'))
         uuid = /<UDN>([^<]+)/.exec(xml)[1]
-        assert.equal((await fetch(route, { method: 'HEAD' })).status, 200)
-        assert.equal((await fetch(route, { method: 'POST' })).status, 405)
+        assert.equal((await fetch(probe, { method: 'HEAD' })).status, 200)
+        assert.equal((await fetch(probe, { method: 'POST' })).status, 405)
+        await api('set_plugin', { id: 'probe', config: { excludeFromLogs: false } })
+        assert.equal((await fetch(route + '?logging')).status, 200)
+        assert.equal((await fetch(route + '?logging', { method: 'HEAD' })).status, 200)
     }
     packets.length = 0
     browseOutput = ''
@@ -112,5 +117,12 @@ test('real HFS advertises, refreshes config, withdraws and restarts with core di
     assert.equal((status.lanDiscovery?.enabled ?? false), false)
     assert.equal((status.lanDiscoverySsdp?.enabled ?? false), false)
     await api('stop_plugin', { id: 'probe' })
+    if (!mdns) {
+        const log = await readFile(join(cwd, 'access.log'), 'utf8')
+        assert.doesNotMatch(log, /description\.xml\?log-test/)
+        assert.match(log, /"GET .*description\.xml\?logging /)
+        assert.match(log, /"HEAD .*description\.xml\?logging /)
+        assert.match(await readFile(join(cwd, 'errors.log'), 'utf8'), /"POST .*description\.xml\?log-test HTTP[^"]+" 405/)
+    }
     assert.doesNotMatch(output, /Plugin error: probe:/)
 })
